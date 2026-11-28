@@ -113,6 +113,42 @@ namespace SignalGenerator.App
         }
 
         // ---------- Generation ----------
+        // Formulas: receive only numbers, never touch controls (static = no access to the window)
+
+        private static float[] GenerateSine(float length, float freq, float period, float phase, float amplitude)
+        {
+            int n = (int)(length * freq + 0.5);
+            float[] values = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / freq;
+                values[i] = amplitude * (float)Math.Sin(2 * Math.PI * (t + phase) / period);
+            }
+            return values;
+        }
+
+        private static float[] GenerateLine(float length, float freq, float k, float b)
+        {
+            int n = (int)(length * freq + 0.5);
+            float[] values = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / freq;
+                values[i] = k * t + b;
+            }
+            return values;
+        }
+
+        private static float[] GenerateNoise(float length, float freq, float r, Random random)
+        {
+            int n = (int)(length * freq + 0.5);
+            float[] values = new float[n];
+            for (int i = 0; i < n; i++)
+                values[i] = (float)(random.NextDouble() * 2 * r - r);   // [-R, R)
+            return values;
+        }
+
+        // Button handlers: read the text boxes, call the formula, show the result
 
         private void SinButton_Click(object sender, RoutedEventArgs e)
         {
@@ -124,19 +160,16 @@ namespace SignalGenerator.App
                 float phase = ReadFloat(PhaseBox);
                 float amplitude = ReadFloat(AmplitudeBox);
 
-                int n = (int)(length * freq + 0.5);
-                float[] values = new float[n];
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / freq;
-                    values[i] = amplitude * (float)Math.Sin(2 * Math.PI * (t + phase) / period);
-                }
-
+                float[] values = GenerateSine(length, freq, period, phase, amplitude);
                 AddSignal(new SingleChannelSignal(freq, values));
             }
             catch (FormatException)
             {
-                MessageBox.Show("Проверьте введённые числа (дробные — через точку, например 0.5)", "Ошибка");
+                MessageBox.Show("Check the numbers you entered (use a dot, e.g. 0.5)", "Error");
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
             }
         }
 
@@ -149,19 +182,16 @@ namespace SignalGenerator.App
                 float k = ReadFloat(KBox);
                 float b = ReadFloat(BBox);
 
-                int n = (int)(length * freq + 0.5);
-                float[] values = new float[n];
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / freq;
-                    values[i] = k * t + b;
-                }
-
+                float[] values = GenerateLine(length, freq, k, b);
                 AddSignal(new SingleChannelSignal(freq, values));
             }
             catch (FormatException)
             {
-                MessageBox.Show("Проверьте введённые числа (дробные — через точку, например 0.5)", "Ошибка");
+                MessageBox.Show("Check the numbers you entered (use a dot, e.g. 0.5)", "Error");
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
             }
         }
 
@@ -173,20 +203,18 @@ namespace SignalGenerator.App
                 float freq = ReadFloat(FrequencyBox);
                 float r = ReadFloat(NoiseBox);
 
-                int n = (int)(length * freq + 0.5);
-                float[] values = new float[n];
-                for (int i = 0; i < n; i++)
-                {
-                    // NextDouble() gives [0, 1); turn it into [-R, R)
-                    values[i] = (float)(random.NextDouble() * 2 * r - r);
-                }
-
+                float[] values = GenerateNoise(length, freq, r, random);
                 AddSignal(new SingleChannelSignal(freq, values));
             }
             catch (FormatException)
             {
-                MessageBox.Show("Проверьте введённые числа (дробные — через точку, например 0.5)", "Ошибка");
+                MessageBox.Show("Check the numbers you entered (use a dot, e.g. 0.5)", "Error");
             }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
+
         }
 
         // ---------- Operations on curves ----------
