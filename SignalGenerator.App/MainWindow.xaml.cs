@@ -6,8 +6,9 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using SignalProcessing.Core;
 
-namespace SignalParser2
+namespace SignalGenerator.App
 {
     public partial class MainWindow : Window
     {
