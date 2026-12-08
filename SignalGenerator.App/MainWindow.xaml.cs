@@ -40,7 +40,7 @@ namespace SignalGenerator.App
         private void AddSignal(SingleChannelSignal signal)
         {
             signals.Add(signal);
-            signalPlots.Add(WpfPlot1.Plot.Add.Signal(signal.Values, signal.Period));
+            signalPlots.Add(WpfPlot1.Plot.Add.Signal(signal.Data, signal.Period));
             WpfPlot1.Plot.Axes.AutoScale();
             WpfPlot1.Refresh();
         }
@@ -161,7 +161,7 @@ namespace SignalGenerator.App
                 float amplitude = ReadFloat(AmplitudeBox);
 
                 float[] values = GenerateSine(length, freq, period, phase, amplitude);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -183,7 +183,7 @@ namespace SignalGenerator.App
                 float b = ReadFloat(BBox);
 
                 float[] values = GenerateLine(length, freq, k, b);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -204,7 +204,7 @@ namespace SignalGenerator.App
                 float r = ReadFloat(NoiseBox);
 
                 float[] values = GenerateNoise(length, freq, r, random);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -229,10 +229,10 @@ namespace SignalGenerator.App
 
             // For each index i: add up the i-th value of every curve
             float[] values = Enumerable.Range(0, n)
-                                       .Select(i => signals.Sum(s => s.Values[i]))
+                                       .Select(i => signals.Sum(s => s.Data[i]))
                                        .ToArray();
 
-            ShowOnly(new SingleChannelSignal(signals[0].Frequency, values));
+            ShowOnly(new SingleChannelSignal(values, signals[0].Frequency));
         }
 
         private void ConcatButton_Click(object sender, RoutedEventArgs e)
@@ -243,9 +243,9 @@ namespace SignalGenerator.App
             // Join all curves one after another using Concat
             IEnumerable<float> all = Enumerable.Empty<float>();
             foreach (SingleChannelSignal s in signals)
-                all = all.Concat(s.Values);
+                all = all.Concat(s.Data);
 
-            ShowOnly(new SingleChannelSignal(signals[0].Frequency, all.ToArray()));
+            ShowOnly(new SingleChannelSignal(all.ToArray(), signals[0].Frequency));
         }
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
@@ -284,8 +284,8 @@ namespace SignalGenerator.App
                 SingleChannelSignal last = signals[signals.Count - 1];
                 int w = GetWindowSamples(last);
 
-                float[] filtered = OfflineFilter.Filter(last.Values, w);
-                AddSignal(new SingleChannelSignal(last.Frequency, filtered));
+                float[] filtered = OfflineFilter.Filter(last.Data, w);
+                AddSignal(new SingleChannelSignal(filtered, last.Frequency));
             }
             catch (FormatException)
             {
@@ -314,11 +314,11 @@ namespace SignalGenerator.App
                 // as if the data were arriving live
                 for (int start = 0; start < last.Count; start += chunkSize)
                 {
-                    float[] chunk = last.Values.Skip(start).Take(chunkSize).ToArray();
+                    float[] chunk = last.Data.Skip(start).Take(chunkSize).ToArray();
                     output.AddRange(filter.Filter(chunk));
                 }
 
-                AddSignal(new SingleChannelSignal(last.Frequency, output.ToArray()));
+                AddSignal(new SingleChannelSignal(output.ToArray(), last.Frequency));
             }
             catch (FormatException)
             {
@@ -362,7 +362,7 @@ namespace SignalGenerator.App
                                             args.EndIndex * last.Period));
                 };
 
-                analyzer.Analyze(last.Values);
+                analyzer.Analyze(last.Data);
                 DrawMarks();
 
                 // Show the allowed range as gray horizontal lines
