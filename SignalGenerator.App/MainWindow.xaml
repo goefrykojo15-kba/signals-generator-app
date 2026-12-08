@@ -1,0 +1,88 @@
+﻿<Window x:Class="SignalGenerator.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        Title="SignalParser" Height="560" Width="970">
+    <DockPanel>
+        <!-- Right side -->
+        <DockPanel DockPanel.Dock="Right" Width="400" Margin="10" LastChildFill="False">
+
+            <!-- Common parameters -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,20">
+                <TextBlock Text="Длина (с):" VerticalAlignment="Center"/>
+                <TextBox x:Name="LengthBox" Text="2" Width="40" Margin="5,0,20,0"/>
+                <TextBlock Text="Частота (Гц):" VerticalAlignment="Center"/>
+                <TextBox x:Name="FrequencyBox" Text="200" Width="40" Margin="5,0,0,0"/>
+            </StackPanel>
+
+            <!-- Sine -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,20">
+                <Button x:Name="SinButton" Content="Sin" Width="60" Click="SinButton_Click"/>
+                <TextBlock Text="Период (с):" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="PeriodBox" Text="1" Width="35" Margin="5,0,10,0"/>
+                <TextBlock Text="Фаза (с):" VerticalAlignment="Center"/>
+                <TextBox x:Name="PhaseBox" Text="0" Width="35" Margin="5,0,10,0"/>
+                <TextBlock Text="A:" VerticalAlignment="Center"/>
+                <TextBox x:Name="AmplitudeBox" Text="1" Width="35" Margin="5,0,0,0"/>
+            </StackPanel>
+
+            <!-- Line -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,20">
+                <Button x:Name="LineButton" Content="Прямая" Width="60" Click="LineButton_Click"/>
+                <TextBlock Text="k:" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="KBox" Text="1" Width="40" Margin="5,0,20,0"/>
+                <TextBlock Text="b:" VerticalAlignment="Center"/>
+                <TextBox x:Name="BBox" Text="2" Width="40" Margin="5,0,0,0"/>
+            </StackPanel>
+
+            <!-- Noise -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                <Button x:Name="NoiseButton" Content="Шум" Width="60" Click="NoiseButton_Click"/>
+                <TextBlock Text="Амплитуда:" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="NoiseBox" Text="0.1" Width="40" Margin="5,0,0,0"/>
+            </StackPanel>
+
+            <!-- Bottom buttons (very bottom) -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                <Button x:Name="ResetButton" Content="Сброс" Width="70" Margin="0,0,5,0" Click="ResetButton_Click"/>
+                <Button x:Name="DeleteButton" Content="Удалить" Width="70" Margin="0,0,5,0" Click="DeleteButton_Click"/>
+                <Button x:Name="LoadButton" Content="Загрузить" Width="70" Margin="0,0,5,0" Click="LoadButton_Click"/>
+                <Button x:Name="SaveButton" Content="Сохранить" Width="70" Click="SaveButton_Click"/>
+            </StackPanel>
+
+            <!-- Sum / Concatenate -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="SumButton" Content="Сумма" Width="70" Margin="0,0,5,0" Click="SumButton_Click"/>
+                <Button x:Name="ConcatButton" Content="Склейка" Width="70" Click="ConcatButton_Click"/>
+            </StackPanel>
+
+            <!-- Markup save / load -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="SaveMarksButton" Content="Сохр. разметку" Width="110" Margin="0,0,5,0" Click="SaveMarksButton_Click"/>
+                <Button x:Name="LoadMarksButton" Content="Загр. разметку" Width="110" Click="LoadMarksButton_Click"/>
+            </StackPanel>
+
+            <!-- Range detector -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="RangeButton" Content="Зашкалы" Width="70" Click="RangeButton_Click"/>
+                <TextBlock Text="Мин.:" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="MinBox" Text="-0.2" Width="35" Margin="5,0,10,0"/>
+                <TextBlock Text="Макс.:" VerticalAlignment="Center"/>
+                <TextBox x:Name="MaxBox" Text="0.8" Width="35" Margin="5,0,10,0"/>
+                <TextBlock Text="Длит. (с):" VerticalAlignment="Center"/>
+                <TextBox x:Name="DurationBox" Text="0.05" Width="35" Margin="5,0,0,0"/>
+            </StackPanel>
+
+            <!-- Filters -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="OfflineFilterButton" Content="Фильтр офлайн" Width="100" Click="OfflineFilterButton_Click"/>
+                <TextBlock Text="Окно (с):" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="WindowBox" Text="0.2" Width="40" Margin="5,0,10,0"/>
+                <Button x:Name="OnlineFilterButton" Content="Фильтр онлайн" Width="100" Click="OnlineFilterButton_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Chart fills the rest -->
+        <ScottPlot:WpfPlot x:Name="WpfPlot1"/>
+    </DockPanel>
+</Window>
