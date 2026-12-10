@@ -40,7 +40,7 @@ namespace SignalGenerator.App
         private void AddSignal(SingleChannelSignal signal)
         {
             signals.Add(signal);
-            signalPlots.Add(WpfPlot1.Plot.Add.Signal(signal.Values, signal.Period));
+            signalPlots.Add(WpfPlot1.Plot.Add.Signal(signal.Data, signal.Period));
             WpfPlot1.Plot.Axes.AutoScale();
             WpfPlot1.Refresh();
         }
@@ -84,23 +84,7 @@ namespace SignalGenerator.App
             WpfPlot1.Refresh();
         }
 
-        // Checks there are at least 2 curves and all have the same frequency
-        private bool CheckSameFrequency()
-        {
-            if (signals.Count < 2)
-            {
-                MessageBox.Show("Нужно хотя бы две кривые", "Ошибка");
-                return false;
-            }
-
-            float f = signals[0].Frequency;
-            bool same = signals.All(s => Math.Abs(s.Frequency - f) < 1e-6f);   // LINQ
-
-            if (!same)
-                MessageBox.Show("Частоты кривых не совпадают", "Ошибка");
-
-            return same;
-        }
+       
 
         // Window length from the text box, converted to samples; made odd
         private int GetWindowSamples(SingleChannelSignal signal)
@@ -161,7 +145,7 @@ namespace SignalGenerator.App
                 float amplitude = ReadFloat(AmplitudeBox);
 
                 float[] values = GenerateSine(length, freq, period, phase, amplitude);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -183,7 +167,7 @@ namespace SignalGenerator.App
                 float b = ReadFloat(BBox);
 
                 float[] values = GenerateLine(length, freq, k, b);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -204,7 +188,7 @@ namespace SignalGenerator.App
                 float r = ReadFloat(NoiseBox);
 
                 float[] values = GenerateNoise(length, freq, r, random);
-                AddSignal(new SingleChannelSignal(freq, values));
+                AddSignal(new SingleChannelSignal(values, freq));
             }
             catch (FormatException)
             {
@@ -221,31 +205,57 @@ namespace SignalGenerator.App
 
         private void SumButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CheckSameFrequency())
-                return;
-
-            // Length of the result = length of the shortest curve (LINQ)
-            int n = signals.Min(s => s.Count);
-
-            // For each index i: add up the i-th value of every curve
-            float[] values = Enumerable.Range(0, n)
-                                       .Select(i => signals.Sum(s => s.Values[i]))
-                                       .ToArray();
-
-            ShowOnly(new SingleChannelSignal(signals[0].Frequency, values));
+            try
+            {
+                ShowOnly(SignalOperations.Sum(signals));
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
         }
 
         private void ConcatButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CheckSameFrequency())
+            try
+            {
+                ShowOnly(SignalOperations.Concat(signals));
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
+        }
+        private void ResampleButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (signals.Count == 0)
+            {
+                MessageBox.Show("No curve to resample", "Error");
                 return;
+            }
 
-            // Join all curves one after another using Concat
-            IEnumerable<float> all = Enumerable.Empty<float>();
-            foreach (SingleChannelSignal s in signals)
-                all = all.Concat(s.Values);
+            try
+            {
+                float newFrequency = ReadFloat(NewFrequencyBox);
+                int last = signals.Count - 1;
 
-            ShowOnly(new SingleChannelSignal(signals[0].Frequency, all.ToArray()));
+                // Calculate first: if it throws, the old curve stays on the chart
+                SingleChannelSignal resampled = Resampler.Resample(signals[last], newFrequency);
+
+                // Replace the last curve with the resampled one
+                WpfPlot1.Plot.Remove(signalPlots[last]);
+                signalPlots.RemoveAt(last);
+                signals.RemoveAt(last);
+                AddSignal(resampled);
+            }
+            catch (FormatException)
+            {
+                MessageBox.Show("Check the new frequency (use a dot, e.g. 0.5)", "Error");
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
         }
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
@@ -284,8 +294,8 @@ namespace SignalGenerator.App
                 SingleChannelSignal last = signals[signals.Count - 1];
                 int w = GetWindowSamples(last);
 
-                float[] filtered = OfflineFilter.Filter(last.Values, w);
-                AddSignal(new SingleChannelSignal(last.Frequency, filtered));
+                float[] filtered = OfflineFilter.Filter(last.Data, w);
+                AddSignal(new SingleChannelSignal(filtered, last.Frequency));
             }
             catch (FormatException)
             {
@@ -314,11 +324,11 @@ namespace SignalGenerator.App
                 // as if the data were arriving live
                 for (int start = 0; start < last.Count; start += chunkSize)
                 {
-                    float[] chunk = last.Values.Skip(start).Take(chunkSize).ToArray();
+                    float[] chunk = last.Data.Skip(start).Take(chunkSize).ToArray();
                     output.AddRange(filter.Filter(chunk));
                 }
 
-                AddSignal(new SingleChannelSignal(last.Frequency, output.ToArray()));
+                AddSignal(new SingleChannelSignal(output.ToArray(), last.Frequency));
             }
             catch (FormatException)
             {
@@ -362,7 +372,7 @@ namespace SignalGenerator.App
                                             args.EndIndex * last.Period));
                 };
 
-                analyzer.Analyze(last.Values);
+                analyzer.Analyze(last.Data);
                 DrawMarks();
 
                 // Show the allowed range as gray horizontal lines
@@ -463,9 +473,9 @@ namespace SignalGenerator.App
                     SingleChannelSignal signal = SingleChannelSignalReader.Read(myDialog.FileName);
                     AddSignal(signal);
                 }
-                catch (FormatException ex)
+                catch (InvalidDataException ex)
                 {
-                    MessageBox.Show("Ошибка в файле: " + ex.Message, "Ошибка");
+                    MessageBox.Show("Error in file: " + ex.Message, "Error");
                 }
                 catch (IOException ex)
                 {

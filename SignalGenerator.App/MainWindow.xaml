@@ -14,6 +14,7 @@
                 <TextBlock Text="Частота (Гц):" VerticalAlignment="Center"/>
                 <TextBox x:Name="FrequencyBox" Text="200" Width="40" Margin="5,0,0,0"/>
             </StackPanel>
+            
 
             <!-- Sine -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,20">
@@ -54,6 +55,12 @@
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
                 <Button x:Name="SumButton" Content="Сумма" Width="70" Margin="0,0,5,0" Click="SumButton_Click"/>
                 <Button x:Name="ConcatButton" Content="Склейка" Width="70" Click="ConcatButton_Click"/>
+            </StackPanel>
+            <!-- Change frequency -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="ResampleButton" Content="Изменить частоту" Width="120" Click="ResampleButton_Click"/>
+                <TextBlock Text="Новая частота (Гц):" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="NewFrequencyBox" Text="100" Width="50" Margin="5,0,0,0"/>
             </StackPanel>
 
             <!-- Markup save / load -->
