@@ -442,9 +442,9 @@ namespace SignalGenerator.App
                     SingleChannelSignal signal = SingleChannelSignalReader.Read(myDialog.FileName);
                     AddSignal(signal);
                 }
-                catch (FormatException ex)
+                catch (InvalidDataException ex)
                 {
-                    MessageBox.Show("Ошибка в файле: " + ex.Message, "Ошибка");
+                    MessageBox.Show("Error in file: " + ex.Message, "Error");
                 }
                 catch (IOException ex)
                 {
