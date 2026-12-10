@@ -84,23 +84,7 @@ namespace SignalGenerator.App
             WpfPlot1.Refresh();
         }
 
-        // Checks there are at least 2 curves and all have the same frequency
-        private bool CheckSameFrequency()
-        {
-            if (signals.Count < 2)
-            {
-                MessageBox.Show("Нужно хотя бы две кривые", "Ошибка");
-                return false;
-            }
-
-            float f = signals[0].Frequency;
-            bool same = signals.All(s => Math.Abs(s.Frequency - f) < 1e-6f);   // LINQ
-
-            if (!same)
-                MessageBox.Show("Частоты кривых не совпадают", "Ошибка");
-
-            return same;
-        }
+       
 
         // Window length from the text box, converted to samples; made odd
         private int GetWindowSamples(SingleChannelSignal signal)
@@ -221,31 +205,26 @@ namespace SignalGenerator.App
 
         private void SumButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CheckSameFrequency())
-                return;
-
-            // Length of the result = length of the shortest curve (LINQ)
-            int n = signals.Min(s => s.Count);
-
-            // For each index i: add up the i-th value of every curve
-            float[] values = Enumerable.Range(0, n)
-                                       .Select(i => signals.Sum(s => s.Data[i]))
-                                       .ToArray();
-
-            ShowOnly(new SingleChannelSignal(values, signals[0].Frequency));
+            try
+            {
+                ShowOnly(SignalOperations.Sum(signals));
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
         }
 
         private void ConcatButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CheckSameFrequency())
-                return;
-
-            // Join all curves one after another using Concat
-            IEnumerable<float> all = Enumerable.Empty<float>();
-            foreach (SingleChannelSignal s in signals)
-                all = all.Concat(s.Data);
-
-            ShowOnly(new SingleChannelSignal(all.ToArray(), signals[0].Frequency));
+            try
+            {
+                ShowOnly(SignalOperations.Concat(signals));
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
         }
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
