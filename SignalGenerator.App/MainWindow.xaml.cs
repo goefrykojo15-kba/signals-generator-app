@@ -226,6 +226,37 @@ namespace SignalGenerator.App
                 MessageBox.Show(ex.Message, "Error");
             }
         }
+        private void ResampleButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (signals.Count == 0)
+            {
+                MessageBox.Show("No curve to resample", "Error");
+                return;
+            }
+
+            try
+            {
+                float newFrequency = ReadFloat(NewFrequencyBox);
+                int last = signals.Count - 1;
+
+                // Calculate first: if it throws, the old curve stays on the chart
+                SingleChannelSignal resampled = Resampler.Resample(signals[last], newFrequency);
+
+                // Replace the last curve with the resampled one
+                WpfPlot1.Plot.Remove(signalPlots[last]);
+                signalPlots.RemoveAt(last);
+                signals.RemoveAt(last);
+                AddSignal(resampled);
+            }
+            catch (FormatException)
+            {
+                MessageBox.Show("Check the new frequency (use a dot, e.g. 0.5)", "Error");
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Error");
+            }
+        }
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
